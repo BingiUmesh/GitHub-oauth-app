@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Edit README - <%= repo %></title>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 20px;
+      }
+      #container {
+        display: flex;
+        gap: 20px;
+      }
+      textarea {
+        width: 50%;
+        height: 500px;
+        font-family: monospace;
+        font-size: 14px;
+        padding: 10px;
+      }
+      #preview {
+        width: 50%;
+        height: 500px;
+        overflow-y: auto;
+        border: 1px solid #ccc;
+        padding: 10px;
+        background: #f6f8fa;
+      }
+      button {
+        margin-top: 10px;
+        padding: 8px 12px;
+        margin-right: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Edit README.md for <%= repo %></h2>
+
+    <div id="container">
+      <textarea id="readme-text"><%= readmeContent %></textarea>
+      <div id="preview"></div>
+    </div>
+
+    <br />
+    <button id="use-gemini-btn">Use Gemini Generated Content</button>
+    <button id="append-gemini-btn">Append Gemini Content</button>
+    <button id="save-readme-btn">Save to GitHub</button>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script>
+      const owner = "<%= owner %>";
+      const repo = "<%= repo %>";
+      const sha = "<%= sha %>";
+      const textarea = document.getElementById("readme-text");
+      const preview = document.getElementById("preview");
+
+      function renderPreview() {
+        preview.innerHTML = marked.parse(textarea.value);
+      }
+
+      renderPreview();
+      textarea.addEventListener("input", renderPreview);
+
+      // Replace README with Gemini content
+      document
+        .getElementById("use-gemini-btn")
+        .addEventListener("click", async () => {
+          textarea.value = "Generating README via Gemini...";
+          renderPreview();
+
+          const response = await fetch(
+            `/repos/${owner}/${repo}/generate-readme-async`
+          );
+          const data = await response.text();
+          textarea.value = data;
+          renderPreview();
+        });
+
+      // Append Gemini content
+      document
+        .getElementById("append-gemini-btn")
+        .addEventListener("click", async () => {
+          const currentContent = textarea.value;
+          textarea.value =
+            currentContent + "\n\nGenerating content via Gemini...";
+          renderPreview();
+
+          const response = await fetch(
+            `/repos/${owner}/${repo}/generate-readme-async`
+          );
+          const generated = await response.text();
+          textarea.value = currentContent + "\n\n" + generated;
+          renderPreview();
+        });
+
+      // Save to GitHub
+      document
+        .getElementById("save-readme-btn")
+        .addEventListener("click", async () => {
+          const content = textarea.value;
+          const encoded = btoa(unescape(encodeURIComponent(content))); // Base64 encode
+
+          try {
+            const res = await fetch(`/repos/${owner}/${repo}/save-readme`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ content: encoded, sha }),
+            });
+
+            const result = await res.text();
+
+            if (res.ok) {
+              // 1️⃣ Open GitHub repo in new tab
+              window.open(`https://github.com/${owner}/${repo}`, "_blank");
+
+              // 2️⃣ Redirect current tab to repos list
+              window.location.href = "/repos";
+            } else {
+              alert("Error saving README: " + result);
+            }
+          } catch (err) {
+            alert("Error: " + err.message);
+          }
+        });
+    </script>
+  </body>
+</html>

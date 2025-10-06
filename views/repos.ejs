@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title><%= user ? user.login : 'Repos' %> — Repositories</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 30px;
+      }
+      a.btn {
+        display: inline-block;
+        padding: 8px 12px;
+        background: #24292e;
+        color: #fff;
+        text-decoration: none;
+        border-radius: 6px;
+      }
+      .repo {
+        margin-bottom: 20px;
+        padding: 12px;
+        border: 1px solid #eee;
+        border-radius: 6px;
+      }
+      .meta {
+        font-size: 0.9rem;
+        color: #666;
+      }
+      .readme-container {
+        margin-top: 10px;
+        padding: 10px;
+        border: 1px solid #ddd;
+        background: #f6f8fa;
+        white-space: pre-wrap;
+      }
+      button {
+        margin-top: 10px;
+        padding: 6px 10px;
+        margin-right: 10px;
+        cursor: pointer;
+      }
+      .loading {
+        margin-top: 5px;
+        font-style: italic;
+        color: #555;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      <a class="btn" href="/">← Home</a>
+      <a class="btn" style="background: #b31d28" href="/logout">Logout</a>
+    </p>
+    <h1><%= user.login %>'s Repositories</h1>
+
+    <% if (repos && repos.length) { %> <% repos.forEach(function(repo) { %>
+    <div class="repo">
+      <h2>
+        <a href="/repos/<%= repo.owner.login %>/<%= repo.name %>/files"
+          ><%= repo.full_name %></a
+        >
+      </h2>
+
+      <div class="readme-container" id="readme-<%= repo.id %>"></div>
+
+      <button
+        class="generate-readme-btn"
+        data-owner="<%= repo.owner.login %>"
+        data-repo="<%= repo.name %>"
+        data-id="<%= repo.id %>"
+      >
+        Generate README
+      </button>
+
+      <button
+        class="edit-readme-btn"
+        onclick="window.location.href='/repos/<%= repo.owner.login %>/<%= repo.name %>/edit-readme'"
+        style="background: #2ea44f; color: #fff"
+      >
+        Edit README
+      </button>
+
+      <div class="loading" id="loading-<%= repo.id %>" style="display: none">
+        Generating README...
+      </div>
+
+      <p><%= repo.description ? repo.description : '' %></p>
+      <div class="meta">
+        <span>⭐ <%= repo.stargazers_count %></span> &nbsp;
+        <span>🍴 <%= repo.forks_count %></span> &nbsp;
+        <span>🧭 <%= repo.language ? repo.language : '—' %></span>
+        <% if (repo.private) { %> &nbsp; <strong>(private)</strong><% } %>
+      </div>
+    </div>
+    <% }); %> <% } else { %>
+    <p>No repositories found.</p>
+    <% } %>
+
+    <script>
+      document.querySelectorAll(".generate-readme-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const owner = btn.dataset.owner;
+          const repo = btn.dataset.repo;
+          const repoId = btn.dataset.id;
+
+          const container = document.getElementById(`readme-${repoId}`);
+          const loading = document.getElementById(`loading-${repoId}`);
+
+          loading.style.display = "block";
+          container.innerHTML = "";
+
+          try {
+            const response = await fetch(
+              `/repos/${owner}/${repo}/generate-readme-async`
+            );
+            const data = await response.text();
+            container.innerHTML = data;
+          } catch (err) {
+            container.innerHTML = `<p style="color:red;">Error: ${err.message}</p>`;
+          } finally {
+            loading.style.display = "none";
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

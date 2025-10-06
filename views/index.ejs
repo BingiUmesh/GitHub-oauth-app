@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>GitHub Repo Viewer</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 40px;
+      }
+      .btn {
+        display: inline-block;
+        padding: 10px 16px;
+        background: #24292e;
+        color: #fff;
+        text-decoration: none;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>GitHub Repo Viewer</h1>
+
+    <% if (user) { %>
+    <p>Signed in as <strong><%= user.login %></strong></p>
+    <p>
+      <a class="btn" href="/repos">View my repos</a>
+      <a class="btn" href="/logout" style="background: #b31d28">Logout</a>
+    </p>
+    <% } else { %>
+    <p>To continue, sign in with your GitHub account:</p>
+    <p><a class="btn" href="/login">Login with GitHub</a></p>
+    <% } %>
+
+    <hr />
+    <p>
+      Developer note: this app uses OAuth so users only authorize your app —
+      they don't need to create tokens themselves.
+    </p>
+  </body>
+</html>
